@@ -22,7 +22,7 @@ library(CVXR)
 betaHat <- Variable(p)
 objective <- Minimize(sum((Y - X %*% betaHat)^2))
 problem <- Problem(objective)
-result <- psolve(problem, solver = "CLARABEL")
+result <- psolve(problem) ## use default solver
 
 ## -----------------------------------------------------------------------------
 cat("Optimal value:", result, "\n")

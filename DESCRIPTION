@@ -1,7 +1,7 @@
 Package: CVXR
 Type: Package
 Title: Disciplined Convex Optimization
-Version: 1.8.1
+Version: 1.8.2
 Authors@R: c(
     person("Anqi", "Fu",
            role = c("aut", "cre"),
@@ -34,7 +34,7 @@ Imports: S7 (>= 0.2), methods, Matrix (>= 1.7), Rcpp (>= 1.1), clarabel
         (>= 1.0), scs (>= 3.2), slam (>= 0.1)
 Suggests: jsonlite (>= 1.9), knitr, rmarkdown, testthat (>= 3.3), rlang
 Enhances: Rmosek, gurobi (>= 13.0), Rglpk (>= 0.6), ECOSolveR (>= 0.6),
-        Rcplex (>= 0.3), cccp (>= 0.3), piqp (>= 0.6)
+        Rcplex (>= 0.3), cccp (>= 0.3), piqp (>= 0.6), scip, xpress
 Additional_repositories: https://bnaras.r-universe.dev
 LinkingTo: Rcpp, RcppEigen
 License: Apache License 2.0 | file LICENSE
@@ -44,7 +44,7 @@ RoxygenNote: 7.3.3
 VignetteBuilder: knitr
 Config/testthat/edition: 3
 NeedsCompilation: yes
-Packaged: 2026-03-06 05:53:49 UTC; naras
+Packaged: 2026-04-04 03:03:45 UTC; naras
 Author: Anqi Fu [aut, cre],
   Balasubramanian Narasimhan [aut],
   Steven Diamond [aut],
@@ -52,4 +52,4 @@ Author: Anqi Fu [aut, cre],
   Stephen Boyd [ctb]
 Maintainer: Anqi Fu <anqif@alumni.stanford.edu>
 Repository: CRAN
-Date/Publication: 2026-03-06 07:50:12 UTC
+Date/Publication: 2026-04-04 05:12:04 UTC

@@ -24,8 +24,9 @@ delayedAssign(GUROBI_SOLVER, Gurobi_QP_Solver(),  assign.env = SOLVER_MAP_QP)
 delayedAssign(CPLEX_SOLVER,  CPLEX_QP_Solver(),   assign.env = SOLVER_MAP_QP)
 delayedAssign(HIGHS_SOLVER,  HiGHS_QP_Solver(),   assign.env = SOLVER_MAP_QP)
 delayedAssign(PIQP_SOLVER,   PIQP_QP_Solver(),    assign.env = SOLVER_MAP_QP)
+delayedAssign(XPRESS_SOLVER, XPRESS_QP_Solver(),  assign.env = SOLVER_MAP_QP)
 
-QP_SOLVER_PREFERENCE <- c(OSQP_SOLVER, GUROBI_SOLVER, CPLEX_SOLVER, HIGHS_SOLVER, PIQP_SOLVER)
+QP_SOLVER_PREFERENCE <- c(OSQP_SOLVER, GUROBI_SOLVER, XPRESS_SOLVER, CPLEX_SOLVER, HIGHS_SOLVER, PIQP_SOLVER)
 
 ## Conic solver preference order (matches CVXPY defines.py CONIC_SOLVERS)
 ## Lazy-init via delayedAssign: solver objects constructed on first access.
@@ -40,11 +41,14 @@ delayedAssign(GLPK_MI_SOLVER,  GLPK_MI_Solver(),       assign.env = SOLVER_MAP_C
 delayedAssign(ECOS_SOLVER,     ECOS_Solver(),           assign.env = SOLVER_MAP_CONIC)
 delayedAssign(ECOS_BB_SOLVER,  ECOS_BB_Solver(),        assign.env = SOLVER_MAP_CONIC)
 delayedAssign(CVXOPT_SOLVER,   CVXOPT_Solver(),         assign.env = SOLVER_MAP_CONIC)
+delayedAssign(SCIP_SOLVER,     SCIP_Solver(),           assign.env = SOLVER_MAP_CONIC)
+delayedAssign(XPRESS_SOLVER,   XPRESS_Conic_Solver(),   assign.env = SOLVER_MAP_CONIC)
 
 CONIC_SOLVER_PREFERENCE <- c(MOSEK_SOLVER, CLARABEL_SOLVER, SCS_SOLVER,
-                              ECOS_SOLVER, GUROBI_SOLVER, GLPK_SOLVER,
-                              GLPK_MI_SOLVER, CVXOPT_SOLVER, HIGHS_SOLVER,
-                              ECOS_BB_SOLVER)
+                              ECOS_SOLVER, GUROBI_SOLVER, XPRESS_SOLVER,
+                              SCIP_SOLVER,
+                              GLPK_SOLVER, GLPK_MI_SOLVER, CVXOPT_SOLVER,
+                              HIGHS_SOLVER, ECOS_BB_SOLVER)
 
 ## Package names for solver availability checks
 .SOLVER_PACKAGES <- list(
@@ -60,7 +64,9 @@ CONIC_SOLVER_PREFERENCE <- c(MOSEK_SOLVER, CLARABEL_SOLVER, SCS_SOLVER,
   ECOS_BB  = "ECOSolveR",
   CPLEX    = "Rcplex",
   CVXOPT   = "cccp",
-  PIQP     = "piqp"
+  PIQP     = "piqp",
+  SCIP     = "scip",
+  XPRESS   = "xpress"
 )
 
 ## Check if a solver package is installed and not excluded
@@ -308,7 +314,8 @@ method(print, SolvingChain) <- function(x, ...) {
 ## CVXPY SOURCE: solving_chain.py construct() (simplified)
 ## Builds the reduction chain for a given problem and solver.
 
-construct_solving_chain <- function(problem, solver = NULL, gp = FALSE) {
+construct_solving_chain <- function(problem, solver = NULL, gp = FALSE,
+                                     opts = solver_opts()) {
   ## CVXPY SOURCE: solving_chain.py line 245-246
   ## Zero-variable problems: use ConstantSolver (evaluates constraints directly)
   if (length(variables(problem)) == 0L) {
@@ -414,7 +421,10 @@ construct_solving_chain <- function(problem, solver = NULL, gp = FALSE) {
   }
 
   ## 4. Route: QP path or conic path
-  if (.solve_as_qp(problem, candidates)) {
+  ## CVXPY v1.8.2: respect opts$use_quad_obj — when FALSE, skip QP path
+  ## entirely so quadratic objectives go through conic decomposition
+  ## (where quad_form_canon can catch indefinite P).
+  if (.solve_as_qp(problem, candidates) && opts$use_quad_obj) {
     ## QP path
     solver_name_sel <- candidates$qp_solvers[1L]
     solver_inst <- SOLVER_MAP_QP[[solver_name_sel]]
@@ -463,7 +473,11 @@ construct_solving_chain <- function(problem, solver = NULL, gp = FALSE) {
       }
     }
 
-    quad_obj <- has_quadratic_term(problem@objective@args[[1L]])
+    ## CVXPY v1.8.2: quad_obj in conic path depends on use_quad_obj,
+    ## solver capability, and whether objective has a quadratic term.
+    quad_obj <- opts$use_quad_obj &&
+                supports_quad_obj(solver_inst) &&
+                has_quadratic_term(problem@objective@args[[1L]])
     reductions <- c(reductions, list(
       Dcp2Cone(quad_obj = quad_obj),
       CvxAttr2Constr(),

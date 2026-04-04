@@ -21,6 +21,25 @@ result$status
 ## -----------------------------------------------------------------------------
 installed_solvers()
 
+## ----echo = FALSE-------------------------------------------------------------
+check <- "\U2713"
+d <- data.frame(
+  Solver = c("CLARABEL", "SCS", "OSQP", "HIGHS", "ECOS", "ECOS_BB",
+             "GLPK", "GLPK_MI", "CPLEX", "GUROBI", "MOSEK", "CVXOPT",
+             "PIQP", "SCIP", "XPRESS"),
+  Package = c("clarabel", "scs", "osqp", "highs", "ECOSolveR", "ECOSolveR",
+              "Rglpk", "Rglpk", "Rcplex", "gurobi", "Rmosek", "cccp",
+              "piqp", "scip", "xpress"),
+  LP   = c(check, check, check, check, check, " ", check, check, check, check, check, check, check, check, check),
+  QP   = c(check, check, check, check, check, " ", " ", " ", check, check, check, " ", check, " ", check),
+  SOCP = c(check, check, " ", " ", check, " ", " ", " ", check, check, check, check, " ", check, check),
+  SDP  = c(check, check, " ", " ", " ", " ", " ", " ", " ", " ", check, " ", " ", " ", " "),
+  EXP  = c(check, check, " ", " ", " ", " ", " ", " ", " ", " ", check, " ", " ", " ", " "),
+  MIP  = c(" ", check, " ", check, " ", check, " ", check, " ", check, check, " ", " ", check, check),
+  stringsAsFactors = FALSE
+)
+knitr::kable(d, align = "lccccccc")
+
 ## ----eval = FALSE-------------------------------------------------------------
 # psolve(prob, solver = "SCS")
 

@@ -12,9 +12,9 @@
 
 <meta name="author" content="Anqi Fu, Balasubramanian Narasimhan, and Stephen Boyd" />
 
-<meta name="date" content="2026-03-05" />
+<meta name="date" content="2026-04-03" />
 
-<title>What’s New in CVXR 1.8</title>
+<title>What’s New in CVXR 1.8.2</title>
 
 <script>// Pandoc 2.9 adds attributes on both header and div. We remove the former (to
 // be compatible with the behavior of Pandoc < 2.8).
@@ -339,17 +339,17 @@ code > span.er { color: #a61717; background-color: #e3d2d2; }
 
 
 
-<h1 class="title toc-ignore">What’s New in CVXR 1.8</h1>
+<h1 class="title toc-ignore">What’s New in CVXR 1.8.2</h1>
 <h4 class="author">Anqi Fu, Balasubramanian Narasimhan, and Stephen
 Boyd</h4>
-<h4 class="date">2026-03-05</h4>
+<h4 class="date">2026-04-03</h4>
 
 
 
 <div id="overview" class="section level2">
 <h2>Overview</h2>
-<p>CVXR 1.8 is a ground-up rewrite using R’s <a href="https://rconsortium.github.io/S7/">S7</a> object system, designed
-to mirror <a href="https://www.cvxpy.org/">CVXPY 1.8</a> for long-term
+<p>CVXR 1.8.2 is a ground-up rewrite using R’s <a href="https://rconsortium.github.io/S7/">S7</a> object system, designed
+to mirror <a href="https://www.cvxpy.org/">CVXPY 1.8.2</a> for long-term
 maintainability. It is approximately 4–5x faster than the previous
 S4-based release and adds many new features.</p>
 <p>This vignette summarizes the key changes from CVXR 1.x that may
@@ -427,76 +427,176 @@ backward-compatible list:</p>
 warnings.</p>
 </div>
 <div id="solvers" class="section level2">
-<h2>13 Solvers</h2>
-<p>CVXR 1.8 ships with four built-in solvers and supports nine
+<h2>15 Solvers</h2>
+<p>CVXR 1.8.2 ships with four built-in solvers and supports eleven
 additional solvers via optional packages:</p>
 <div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a><span class="fu">installed_solvers</span>()</span>
 <span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a><span class="co">#&gt;  [1] &quot;CLARABEL&quot; &quot;SCS&quot;      &quot;OSQP&quot;     &quot;HIGHS&quot;    &quot;MOSEK&quot;    &quot;GUROBI&quot;  </span></span>
 <span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a><span class="co">#&gt;  [7] &quot;GLPK&quot;     &quot;GLPK_MI&quot;  &quot;ECOS&quot;     &quot;ECOS_BB&quot;  &quot;CPLEX&quot;    &quot;CVXOPT&quot;  </span></span>
-<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a><span class="co">#&gt; [13] &quot;PIQP&quot;</span></span></code></pre></div>
+<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a><span class="co">#&gt; [13] &quot;PIQP&quot;     &quot;SCIP&quot;     &quot;XPRESS&quot;</span></span></code></pre></div>
 <table>
 <thead>
 <tr class="header">
-<th>Solver</th>
-<th>R Package</th>
-<th>Problem Classes</th>
+<th align="left">Solver</th>
+<th align="center">Package</th>
+<th align="center">LP</th>
+<th align="center">QP</th>
+<th align="center">SOCP</th>
+<th align="center">SDP</th>
+<th align="center">EXP</th>
+<th align="center">MIP</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td>CLARABEL</td>
-<td><code>clarabel</code></td>
-<td>LP, QP, SOCP, SDP, ExpCone, PowCone</td>
+<td align="left">CLARABEL</td>
+<td align="center">clarabel</td>
+<td align="center">✓</td>
+<td align="center">✓</td>
+<td align="center">✓</td>
+<td align="center">✓</td>
+<td align="center">✓</td>
+<td align="center"></td>
 </tr>
 <tr class="even">
-<td>SCS</td>
-<td><code>scs</code></td>
-<td>LP, QP, SOCP, SDP, ExpCone, PowCone</td>
+<td align="left">SCS</td>
+<td align="center">scs</td>
+<td align="center">✓</td>
+<td align="center">✓</td>
+<td align="center">✓</td>
+<td align="center">✓</td>
+<td align="center">✓</td>
+<td align="center">✓</td>
 </tr>
 <tr class="odd">
-<td>OSQP</td>
-<td><code>osqp</code></td>
-<td>LP, QP</td>
+<td align="left">OSQP</td>
+<td align="center">osqp</td>
+<td align="center">✓</td>
+<td align="center">✓</td>
+<td align="center"></td>
+<td align="center"></td>
+<td align="center"></td>
+<td align="center"></td>
 </tr>
 <tr class="even">
-<td>HIGHS</td>
-<td><code>highs</code></td>
-<td>LP, QP, MILP</td>
+<td align="left">HIGHS</td>
+<td align="center">highs</td>
+<td align="center">✓</td>
+<td align="center">✓</td>
+<td align="center"></td>
+<td align="center"></td>
+<td align="center"></td>
+<td align="center">✓</td>
 </tr>
 <tr class="odd">
-<td>MOSEK</td>
-<td><code>Rmosek</code></td>
-<td>LP, QP, SOCP, SDP, ExpCone, PowCone</td>
+<td align="left">ECOS</td>
+<td align="center">ECOSolveR</td>
+<td align="center">✓</td>
+<td align="center">✓</td>
+<td align="center">✓</td>
+<td align="center"></td>
+<td align="center"></td>
+<td align="center"></td>
 </tr>
 <tr class="even">
-<td>GUROBI</td>
-<td><code>gurobi</code></td>
-<td>LP, QP, SOCP, MIP</td>
+<td align="left">ECOS_BB</td>
+<td align="center">ECOSolveR</td>
+<td align="center"></td>
+<td align="center"></td>
+<td align="center"></td>
+<td align="center"></td>
+<td align="center"></td>
+<td align="center">✓</td>
 </tr>
 <tr class="odd">
-<td>ECOS / ECOS_BB</td>
-<td><code>ECOSolveR</code></td>
-<td>LP, SOCP, ExpCone (+ MIP)</td>
+<td align="left">GLPK</td>
+<td align="center">Rglpk</td>
+<td align="center">✓</td>
+<td align="center"></td>
+<td align="center"></td>
+<td align="center"></td>
+<td align="center"></td>
+<td align="center"></td>
 </tr>
 <tr class="even">
-<td>GLPK / GLPK_MI</td>
-<td><code>Rglpk</code></td>
-<td>LP (+ MILP)</td>
+<td align="left">GLPK_MI</td>
+<td align="center">Rglpk</td>
+<td align="center">✓</td>
+<td align="center"></td>
+<td align="center"></td>
+<td align="center"></td>
+<td align="center"></td>
+<td align="center">✓</td>
 </tr>
 <tr class="odd">
-<td>CPLEX</td>
-<td><code>Rcplex</code></td>
-<td>LP, QP, MIP</td>
+<td align="left">CPLEX</td>
+<td align="center">Rcplex</td>
+<td align="center">✓</td>
+<td align="center">✓</td>
+<td align="center">✓</td>
+<td align="center"></td>
+<td align="center"></td>
+<td align="center"></td>
 </tr>
 <tr class="even">
-<td>CVXOPT</td>
-<td><code>cccp</code></td>
-<td>LP, SOCP, SDP</td>
+<td align="left">GUROBI</td>
+<td align="center">gurobi</td>
+<td align="center">✓</td>
+<td align="center">✓</td>
+<td align="center">✓</td>
+<td align="center"></td>
+<td align="center"></td>
+<td align="center">✓</td>
 </tr>
 <tr class="odd">
-<td>PIQP</td>
-<td><code>piqp</code></td>
-<td>LP, QP</td>
+<td align="left">MOSEK</td>
+<td align="center">Rmosek</td>
+<td align="center">✓</td>
+<td align="center">✓</td>
+<td align="center">✓</td>
+<td align="center">✓</td>
+<td align="center">✓</td>
+<td align="center">✓</td>
+</tr>
+<tr class="even">
+<td align="left">CVXOPT</td>
+<td align="center">cccp</td>
+<td align="center">✓</td>
+<td align="center"></td>
+<td align="center">✓</td>
+<td align="center"></td>
+<td align="center"></td>
+<td align="center"></td>
+</tr>
+<tr class="odd">
+<td align="left">PIQP</td>
+<td align="center">piqp</td>
+<td align="center">✓</td>
+<td align="center">✓</td>
+<td align="center"></td>
+<td align="center"></td>
+<td align="center"></td>
+<td align="center"></td>
+</tr>
+<tr class="even">
+<td align="left">SCIP</td>
+<td align="center">scip</td>
+<td align="center">✓</td>
+<td align="center"></td>
+<td align="center">✓</td>
+<td align="center"></td>
+<td align="center"></td>
+<td align="center">✓</td>
+</tr>
+<tr class="odd">
+<td align="left">XPRESS</td>
+<td align="center">xpress</td>
+<td align="center">✓</td>
+<td align="center">✓</td>
+<td align="center">✓</td>
+<td align="center"></td>
+<td align="center"></td>
+<td align="center">✓</td>
 </tr>
 </tbody>
 </table>
@@ -511,12 +611,13 @@ uninstalling them:</p>
 <div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a><span class="fu">available_solvers</span>()</span>
 <span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a><span class="co">#&gt;  [1] &quot;CLARABEL&quot; &quot;SCS&quot;      &quot;OSQP&quot;     &quot;HIGHS&quot;    &quot;MOSEK&quot;    &quot;GUROBI&quot;  </span></span>
 <span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a><span class="co">#&gt;  [7] &quot;GLPK&quot;     &quot;GLPK_MI&quot;  &quot;ECOS&quot;     &quot;ECOS_BB&quot;  &quot;CPLEX&quot;    &quot;CVXOPT&quot;  </span></span>
-<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a><span class="co">#&gt; [13] &quot;PIQP&quot;</span></span>
+<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a><span class="co">#&gt; [13] &quot;PIQP&quot;     &quot;SCIP&quot;     &quot;XPRESS&quot;</span></span>
 <span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a><span class="fu">exclude_solvers</span>(<span class="st">&quot;SCS&quot;</span>)</span>
 <span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a><span class="fu">available_solvers</span>()</span>
 <span id="cb5-7"><a href="#cb5-7" tabindex="-1"></a><span class="co">#&gt;  [1] &quot;CLARABEL&quot; &quot;OSQP&quot;     &quot;HIGHS&quot;    &quot;MOSEK&quot;    &quot;GUROBI&quot;   &quot;GLPK&quot;    </span></span>
-<span id="cb5-8"><a href="#cb5-8" tabindex="-1"></a><span class="co">#&gt;  [7] &quot;GLPK_MI&quot;  &quot;ECOS&quot;     &quot;ECOS_BB&quot;  &quot;CPLEX&quot;    &quot;CVXOPT&quot;   &quot;PIQP&quot;</span></span>
-<span id="cb5-9"><a href="#cb5-9" tabindex="-1"></a><span class="fu">include_solvers</span>(<span class="st">&quot;SCS&quot;</span>)</span></code></pre></div>
+<span id="cb5-8"><a href="#cb5-8" tabindex="-1"></a><span class="co">#&gt;  [7] &quot;GLPK_MI&quot;  &quot;ECOS&quot;     &quot;ECOS_BB&quot;  &quot;CPLEX&quot;    &quot;CVXOPT&quot;   &quot;PIQP&quot;    </span></span>
+<span id="cb5-9"><a href="#cb5-9" tabindex="-1"></a><span class="co">#&gt; [13] &quot;SCIP&quot;     &quot;XPRESS&quot;</span></span>
+<span id="cb5-10"><a href="#cb5-10" tabindex="-1"></a><span class="fu">include_solvers</span>(<span class="st">&quot;SCS&quot;</span>)</span></code></pre></div>
 </div>
 </div>
 <div id="disciplined-programming-extensions" class="section level2">

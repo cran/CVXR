@@ -12,7 +12,7 @@
 
 <meta name="author" content="Anqi Fu and Balasubramanian Narasimhan" />
 
-<meta name="date" content="2026-03-05" />
+<meta name="date" content="2026-04-03" />
 
 <title>Introduction to CVXR</title>
 
@@ -341,7 +341,7 @@ code > span.er { color: #a61717; background-color: #e3d2d2; }
 
 <h1 class="title toc-ignore">Introduction to CVXR</h1>
 <h4 class="author">Anqi Fu and Balasubramanian Narasimhan</h4>
-<h4 class="date">2026-03-05</h4>
+<h4 class="date">2026-04-03</h4>
 
 
 
@@ -387,12 +387,12 @@ parameters using a least squares criterion.</p>
 <span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a><span class="co">#&gt;     power, sd, var</span></span>
 <span id="cb3-7"><a href="#cb3-7" tabindex="-1"></a><span class="co">#&gt; The following objects are masked from &#39;package:base&#39;:</span></span>
 <span id="cb3-8"><a href="#cb3-8" tabindex="-1"></a><span class="co">#&gt; </span></span>
-<span id="cb3-9"><a href="#cb3-9" tabindex="-1"></a><span class="co">#&gt;     norm, outer</span></span>
+<span id="cb3-9"><a href="#cb3-9" tabindex="-1"></a><span class="co">#&gt;     diag, norm, outer</span></span>
 <span id="cb3-10"><a href="#cb3-10" tabindex="-1"></a></span>
 <span id="cb3-11"><a href="#cb3-11" tabindex="-1"></a>betaHat <span class="ot">&lt;-</span> <span class="fu">Variable</span>(p)</span>
 <span id="cb3-12"><a href="#cb3-12" tabindex="-1"></a>objective <span class="ot">&lt;-</span> <span class="fu">Minimize</span>(<span class="fu">sum</span>((Y <span class="sc">-</span> X <span class="sc">%*%</span> betaHat)<span class="sc">^</span><span class="dv">2</span>))</span>
 <span id="cb3-13"><a href="#cb3-13" tabindex="-1"></a>problem <span class="ot">&lt;-</span> <span class="fu">Problem</span>(objective)</span>
-<span id="cb3-14"><a href="#cb3-14" tabindex="-1"></a>result <span class="ot">&lt;-</span> <span class="fu">psolve</span>(problem, <span class="at">solver =</span> <span class="st">&quot;CLARABEL&quot;</span>)</span></code></pre></div>
+<span id="cb3-14"><a href="#cb3-14" tabindex="-1"></a>result <span class="ot">&lt;-</span> <span class="fu">psolve</span>(problem) <span class="do">## use default solver</span></span></code></pre></div>
 <p>The optimal value and estimated coefficients:</p>
 <div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Optimal value:&quot;</span>, result, <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span>)</span>
 <span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a><span class="co">#&gt; Optimal value: 97.84759</span></span>
@@ -446,16 +446,16 @@ nonnegative:</p>
 <span id="cb6-6"><a href="#cb6-6" tabindex="-1"></a></span>
 <span id="cb6-7"><a href="#cb6-7" tabindex="-1"></a>problem <span class="ot">&lt;-</span> <span class="fu">Problem</span>(objective, <span class="at">constraints =</span> <span class="fu">list</span>(constraint1, constraint2))</span>
 <span id="cb6-8"><a href="#cb6-8" tabindex="-1"></a>result <span class="ot">&lt;-</span> <span class="fu">psolve</span>(problem, <span class="at">solver =</span> <span class="st">&quot;CLARABEL&quot;</span>, <span class="at">verbose =</span> <span class="cn">TRUE</span>) <span class="do">## verbose = TRUE for details</span></span>
-<span id="cb6-9"><a href="#cb6-9" tabindex="-1"></a><span class="co">#&gt; ────────────────────────────────── CVXR v1.8.1 ─────────────────────────────────</span></span>
+<span id="cb6-9"><a href="#cb6-9" tabindex="-1"></a><span class="co">#&gt; ────────────────────────────────── CVXR v1.8.2 ─────────────────────────────────</span></span>
 <span id="cb6-10"><a href="#cb6-10" tabindex="-1"></a><span class="co">#&gt; ℹ Problem: 1 variable, 2 constraints (QP)</span></span>
 <span id="cb6-11"><a href="#cb6-11" tabindex="-1"></a><span class="co">#&gt; ℹ Compilation: &quot;CLARABEL&quot; via CVXR::Dcp2Cone -&gt; CVXR::CvxAttr2Constr -&gt; CVXR::ConeMatrixStuffing -&gt; CVXR::Clarabel_Solver</span></span>
-<span id="cb6-12"><a href="#cb6-12" tabindex="-1"></a><span class="co">#&gt; ℹ Compile time: 0.013s</span></span>
+<span id="cb6-12"><a href="#cb6-12" tabindex="-1"></a><span class="co">#&gt; ℹ Compile time: 0.027s</span></span>
 <span id="cb6-13"><a href="#cb6-13" tabindex="-1"></a><span class="co">#&gt; ─────────────────────────────── Numerical solver ───────────────────────────────</span></span>
 <span id="cb6-14"><a href="#cb6-14" tabindex="-1"></a><span class="co">#&gt; ──────────────────────────────────── Summary ───────────────────────────────────</span></span>
 <span id="cb6-15"><a href="#cb6-15" tabindex="-1"></a><span class="co">#&gt; ✔ Status: optimal</span></span>
 <span id="cb6-16"><a href="#cb6-16" tabindex="-1"></a><span class="co">#&gt; ✔ Optimal value: 1287.63</span></span>
-<span id="cb6-17"><a href="#cb6-17" tabindex="-1"></a><span class="co">#&gt; ℹ Compile time: 0.013s</span></span>
-<span id="cb6-18"><a href="#cb6-18" tabindex="-1"></a><span class="co">#&gt; ℹ Solver time: 0.001s</span></span>
+<span id="cb6-17"><a href="#cb6-17" tabindex="-1"></a><span class="co">#&gt; ℹ Compile time: 0.027s</span></span>
+<span id="cb6-18"><a href="#cb6-18" tabindex="-1"></a><span class="co">#&gt; ℹ Solver time: 0.012s</span></span>
 <span id="cb6-19"><a href="#cb6-19" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">value</span>(betaHat), <span class="dv">3</span>)</span>
 <span id="cb6-20"><a href="#cb6-20" tabindex="-1"></a><span class="co">#&gt;         [,1]</span></span>
 <span id="cb6-21"><a href="#cb6-21" tabindex="-1"></a><span class="co">#&gt;  [1,]  0.000</span></span>
@@ -476,13 +476,33 @@ mathematically intuitive.</p>
 </div>
 <div id="available-solvers" class="section level2">
 <h2>Available Solvers</h2>
-<p>CVXR supports multiple solvers:</p>
+<p>CVXR 1.8.2 supports 15 solvers, both open source and commercial:
+Clarabel, SCS, OSQP, HiGHS, MOSEK, Gurobi, GLPK, GLPK_MI, ECOS, ECOS_BB,
+CPLEX, CVXOPT, PIQP, SCIP, and XPRESS.</p>
 <div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a><span class="fu">installed_solvers</span>()</span>
 <span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a><span class="co">#&gt;  [1] &quot;CLARABEL&quot; &quot;SCS&quot;      &quot;OSQP&quot;     &quot;HIGHS&quot;    &quot;MOSEK&quot;    &quot;GUROBI&quot;  </span></span>
 <span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a><span class="co">#&gt;  [7] &quot;GLPK&quot;     &quot;GLPK_MI&quot;  &quot;ECOS&quot;     &quot;ECOS_BB&quot;  &quot;CPLEX&quot;    &quot;CVXOPT&quot;  </span></span>
-<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a><span class="co">#&gt; [13] &quot;PIQP&quot;</span></span></code></pre></div>
+<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a><span class="co">#&gt; [13] &quot;PIQP&quot;     &quot;SCIP&quot;     &quot;XPRESS&quot;</span></span></code></pre></div>
 <p>You can specify a solver explicitly:</p>
 <div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a><span class="fu">psolve</span>(problem, <span class="at">solver =</span> <span class="st">&quot;CLARABEL&quot;</span>)</span></code></pre></div>
+</div>
+<div id="whats-new-in-1.8.2" class="section level2">
+<h2>What’s New in 1.8.2</h2>
+<ul>
+<li><p><strong>15 solvers</strong>: SCIP and XPRESS added (up from 13 in
+1.8.1).</p></li>
+<li><p><strong>Element-wise matrix indexing</strong>: Constrain specific
+entries of a matrix variable using R’s native indexing idioms:</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a>ind <span class="ot">&lt;-</span> <span class="fu">which</span>(<span class="sc">!</span><span class="fu">is.na</span>(Rmiss), <span class="at">arr.ind =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a>prob <span class="ot">&lt;-</span> <span class="fu">Problem</span>(<span class="fu">Minimize</span>(obj), <span class="fu">list</span>(X[ind] <span class="sc">==</span> Rmiss[ind]))</span></code></pre></div>
+<p>Also supports logical matrix indexing (<code>X[mask]</code>) and
+linear integer indexing (<code>X[c(1, 5, 9)]</code>).</p></li>
+<li><p><strong>CVXPY 1.8.2 parity</strong>: All applicable bug fixes
+ported.</p></li>
+<li><p><strong>Unified solver options</strong> via
+<code>solver_opts()</code>.</p></li>
+</ul>
+<p>See <code>NEWS.md</code> for full details.</p>
 </div>
 <div id="further-reading" class="section level2">
 <h2>Further Reading</h2>
@@ -491,46 +511,47 @@ mathematically intuitive.</p>
 examples</li>
 <li>The <a href="https://www.cvxpy.org/">CVXPY documentation</a> covers
 the underlying mathematical framework</li>
-<li>Fu, Narasimhan, and Boyd (2020). “CVXR: An R Package for Disciplined
-Convex Optimization.” <em>Journal of Statistical Software</em>, 94(14).
-<a href="doi:10.18637/jss.v094.i14" class="uri">doi:10.18637/jss.v094.i14</a></li>
+<li><a href="https://doi.org/10.18637/jss.v094.i14">The published
+paper</a>: Fu, Narasimhan, and Boyd (2020). “CVXR: An R Package for
+Disciplined Convex Optimization.” <em>Journal of Statistical
+Software</em>, 94(14), <a href="DOI:10.18637/jss.v094.i14" class="uri">DOI:10.18637/jss.v094.i14</a>.</li>
 </ul>
 </div>
 <div id="session-info" class="section level2">
 <h2>Session Info</h2>
-<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a><span class="fu">sessionInfo</span>()</span>
-<span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a><span class="co">#&gt; R version 4.5.2 (2025-10-31)</span></span>
-<span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a><span class="co">#&gt; Platform: aarch64-apple-darwin20</span></span>
-<span id="cb9-4"><a href="#cb9-4" tabindex="-1"></a><span class="co">#&gt; Running under: macOS Tahoe 26.3.1</span></span>
-<span id="cb9-5"><a href="#cb9-5" tabindex="-1"></a><span class="co">#&gt; </span></span>
-<span id="cb9-6"><a href="#cb9-6" tabindex="-1"></a><span class="co">#&gt; Matrix products: default</span></span>
-<span id="cb9-7"><a href="#cb9-7" tabindex="-1"></a><span class="co">#&gt; BLAS:   /Library/Frameworks/R.framework/Versions/4.5-arm64/Resources/lib/libRblas.0.dylib </span></span>
-<span id="cb9-8"><a href="#cb9-8" tabindex="-1"></a><span class="co">#&gt; LAPACK: /Library/Frameworks/R.framework/Versions/4.5-arm64/Resources/lib/libRlapack.dylib;  LAPACK version 3.12.1</span></span>
-<span id="cb9-9"><a href="#cb9-9" tabindex="-1"></a><span class="co">#&gt; </span></span>
-<span id="cb9-10"><a href="#cb9-10" tabindex="-1"></a><span class="co">#&gt; locale:</span></span>
-<span id="cb9-11"><a href="#cb9-11" tabindex="-1"></a><span class="co">#&gt; [1] en_US.UTF-8/en_US.UTF-8/en_US.UTF-8/C/en_US.UTF-8/en_US.UTF-8</span></span>
-<span id="cb9-12"><a href="#cb9-12" tabindex="-1"></a><span class="co">#&gt; </span></span>
-<span id="cb9-13"><a href="#cb9-13" tabindex="-1"></a><span class="co">#&gt; time zone: America/Los_Angeles</span></span>
-<span id="cb9-14"><a href="#cb9-14" tabindex="-1"></a><span class="co">#&gt; tzcode source: internal</span></span>
-<span id="cb9-15"><a href="#cb9-15" tabindex="-1"></a><span class="co">#&gt; </span></span>
-<span id="cb9-16"><a href="#cb9-16" tabindex="-1"></a><span class="co">#&gt; attached base packages:</span></span>
-<span id="cb9-17"><a href="#cb9-17" tabindex="-1"></a><span class="co">#&gt; [1] stats     graphics  grDevices utils     datasets  methods   base     </span></span>
-<span id="cb9-18"><a href="#cb9-18" tabindex="-1"></a><span class="co">#&gt; </span></span>
-<span id="cb9-19"><a href="#cb9-19" tabindex="-1"></a><span class="co">#&gt; other attached packages:</span></span>
-<span id="cb9-20"><a href="#cb9-20" tabindex="-1"></a><span class="co">#&gt; [1] CVXR_1.8.1</span></span>
-<span id="cb9-21"><a href="#cb9-21" tabindex="-1"></a><span class="co">#&gt; </span></span>
-<span id="cb9-22"><a href="#cb9-22" tabindex="-1"></a><span class="co">#&gt; loaded via a namespace (and not attached):</span></span>
-<span id="cb9-23"><a href="#cb9-23" tabindex="-1"></a><span class="co">#&gt;  [1] slam_0.1-55      cli_3.6.5        knitr_1.51       ECOSolveR_0.6.1 </span></span>
-<span id="cb9-24"><a href="#cb9-24" tabindex="-1"></a><span class="co">#&gt;  [5] rlang_1.1.7      xfun_0.56        clarabel_0.11.2  gurobi_13.0-1   </span></span>
-<span id="cb9-25"><a href="#cb9-25" tabindex="-1"></a><span class="co">#&gt;  [9] otel_0.2.0       Rglpk_0.6-5.1    highs_1.12.0-3   cccp_0.3-3      </span></span>
-<span id="cb9-26"><a href="#cb9-26" tabindex="-1"></a><span class="co">#&gt; [13] scs_3.2.7        S7_0.2.1         jsonlite_2.0.0   Rcplex_0.3-8    </span></span>
-<span id="cb9-27"><a href="#cb9-27" tabindex="-1"></a><span class="co">#&gt; [17] backports_1.5.0  Rmosek_11.1.1    htmltools_0.5.9  sass_0.4.10     </span></span>
-<span id="cb9-28"><a href="#cb9-28" tabindex="-1"></a><span class="co">#&gt; [21] gmp_0.7-5.1      piqp_0.6.2       rmarkdown_2.30   grid_4.5.2      </span></span>
-<span id="cb9-29"><a href="#cb9-29" tabindex="-1"></a><span class="co">#&gt; [25] evaluate_1.0.5   jquerylib_0.1.4  fastmap_1.2.0    yaml_2.3.12     </span></span>
-<span id="cb9-30"><a href="#cb9-30" tabindex="-1"></a><span class="co">#&gt; [29] lifecycle_1.0.5  compiler_4.5.2   codetools_0.2-20 Rcpp_1.1.1      </span></span>
-<span id="cb9-31"><a href="#cb9-31" tabindex="-1"></a><span class="co">#&gt; [33] osqp_1.0.0       lattice_0.22-9   digest_0.6.39    R6_2.6.1        </span></span>
-<span id="cb9-32"><a href="#cb9-32" tabindex="-1"></a><span class="co">#&gt; [37] bslib_0.10.0     checkmate_2.3.4  Matrix_1.7-4     tools_4.5.2     </span></span>
-<span id="cb9-33"><a href="#cb9-33" tabindex="-1"></a><span class="co">#&gt; [41] cachem_1.1.0</span></span></code></pre></div>
+<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a><span class="fu">sessionInfo</span>()</span>
+<span id="cb10-2"><a href="#cb10-2" tabindex="-1"></a><span class="co">#&gt; R version 4.5.3 (2026-03-11)</span></span>
+<span id="cb10-3"><a href="#cb10-3" tabindex="-1"></a><span class="co">#&gt; Platform: aarch64-apple-darwin20</span></span>
+<span id="cb10-4"><a href="#cb10-4" tabindex="-1"></a><span class="co">#&gt; Running under: macOS Tahoe 26.3.1</span></span>
+<span id="cb10-5"><a href="#cb10-5" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb10-6"><a href="#cb10-6" tabindex="-1"></a><span class="co">#&gt; Matrix products: default</span></span>
+<span id="cb10-7"><a href="#cb10-7" tabindex="-1"></a><span class="co">#&gt; BLAS:   /Library/Frameworks/R.framework/Versions/4.5-arm64/Resources/lib/libRblas.0.dylib </span></span>
+<span id="cb10-8"><a href="#cb10-8" tabindex="-1"></a><span class="co">#&gt; LAPACK: /Library/Frameworks/R.framework/Versions/4.5-arm64/Resources/lib/libRlapack.dylib;  LAPACK version 3.12.1</span></span>
+<span id="cb10-9"><a href="#cb10-9" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb10-10"><a href="#cb10-10" tabindex="-1"></a><span class="co">#&gt; locale:</span></span>
+<span id="cb10-11"><a href="#cb10-11" tabindex="-1"></a><span class="co">#&gt; [1] en_US.UTF-8/en_US.UTF-8/en_US.UTF-8/C/en_US.UTF-8/en_US.UTF-8</span></span>
+<span id="cb10-12"><a href="#cb10-12" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb10-13"><a href="#cb10-13" tabindex="-1"></a><span class="co">#&gt; time zone: America/Los_Angeles</span></span>
+<span id="cb10-14"><a href="#cb10-14" tabindex="-1"></a><span class="co">#&gt; tzcode source: internal</span></span>
+<span id="cb10-15"><a href="#cb10-15" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb10-16"><a href="#cb10-16" tabindex="-1"></a><span class="co">#&gt; attached base packages:</span></span>
+<span id="cb10-17"><a href="#cb10-17" tabindex="-1"></a><span class="co">#&gt; [1] stats     graphics  grDevices utils     datasets  methods   base     </span></span>
+<span id="cb10-18"><a href="#cb10-18" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb10-19"><a href="#cb10-19" tabindex="-1"></a><span class="co">#&gt; other attached packages:</span></span>
+<span id="cb10-20"><a href="#cb10-20" tabindex="-1"></a><span class="co">#&gt; [1] CVXR_1.8.2</span></span>
+<span id="cb10-21"><a href="#cb10-21" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb10-22"><a href="#cb10-22" tabindex="-1"></a><span class="co">#&gt; loaded via a namespace (and not attached):</span></span>
+<span id="cb10-23"><a href="#cb10-23" tabindex="-1"></a><span class="co">#&gt;  [1] Matrix_1.7-5     piqp_0.6.2       jsonlite_2.0.0   compiler_4.5.3  </span></span>
+<span id="cb10-24"><a href="#cb10-24" tabindex="-1"></a><span class="co">#&gt;  [5] highs_1.12.0-3   Rcpp_1.1.1       slam_0.1-55      cccp_0.3-3      </span></span>
+<span id="cb10-25"><a href="#cb10-25" tabindex="-1"></a><span class="co">#&gt;  [9] jquerylib_0.1.4  yaml_2.3.12      fastmap_1.2.0    clarabel_0.11.2 </span></span>
+<span id="cb10-26"><a href="#cb10-26" tabindex="-1"></a><span class="co">#&gt; [13] lattice_0.22-9   R6_2.6.1         scip_1.10.0-3    knitr_1.51      </span></span>
+<span id="cb10-27"><a href="#cb10-27" tabindex="-1"></a><span class="co">#&gt; [17] backports_1.5.1  Rcplex_0.3-8     checkmate_2.3.4  gurobi_13.0-1   </span></span>
+<span id="cb10-28"><a href="#cb10-28" tabindex="-1"></a><span class="co">#&gt; [21] osqp_1.0.0       bslib_0.10.0     rlang_1.1.7      cachem_1.1.0    </span></span>
+<span id="cb10-29"><a href="#cb10-29" tabindex="-1"></a><span class="co">#&gt; [25] xfun_0.57        sass_0.4.10      S7_0.2.1         otel_0.2.0      </span></span>
+<span id="cb10-30"><a href="#cb10-30" tabindex="-1"></a><span class="co">#&gt; [29] cli_3.6.5        Rglpk_0.6-5.1    digest_0.6.39    grid_4.5.3      </span></span>
+<span id="cb10-31"><a href="#cb10-31" tabindex="-1"></a><span class="co">#&gt; [33] xpress_9.8.1     gmp_0.7-5.1      lifecycle_1.0.5  ECOSolveR_0.6.1 </span></span>
+<span id="cb10-32"><a href="#cb10-32" tabindex="-1"></a><span class="co">#&gt; [37] scs_3.2.7        evaluate_1.0.5   codetools_0.2-20 Rmosek_11.1.1   </span></span>
+<span id="cb10-33"><a href="#cb10-33" tabindex="-1"></a><span class="co">#&gt; [41] rmarkdown_2.31   tools_4.5.3      htmltools_0.5.9</span></span></code></pre></div>
 </div>
 
 
