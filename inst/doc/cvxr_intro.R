@@ -51,6 +51,10 @@ installed_solvers()
 ## ----eval = FALSE-------------------------------------------------------------
 # psolve(problem, solver = "CLARABEL")
 
+## ----eval = FALSE-------------------------------------------------------------
+# ind <- which(!is.na(Rmiss), arr.ind = TRUE)
+# prob <- Problem(Minimize(obj), list(X[ind] == Rmiss[ind]))
+
 ## -----------------------------------------------------------------------------
 sessionInfo()
 
