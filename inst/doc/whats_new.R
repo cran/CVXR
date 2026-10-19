@@ -4,6 +4,21 @@ knitr::opts_chunk$set(
   comment = "#>"
 )
 
+## ----norms, eval = FALSE------------------------------------------------------
+# X <- matrix(c(1, -2, 3, 4), 2, 2)
+# value(cvxr_norm(Constant(X), 1))   # 7, as norm(X, "1")
+# value(norm1(Constant(X)))          # 10, the entrywise 1-norm
+
+## ----curv, eval = FALSE-------------------------------------------------------
+# x <- Variable(pos = TRUE)
+# y <- Variable(pos = TRUE)
+# curvature(x * y)                # "LOG-LOG AFFINE"
+# curvature(ceiling(Variable()))  # "QUASILINEAR"
+
+## ----opts, eval = FALSE-------------------------------------------------------
+# psolve(prob, solver = "MOSEK", eps = 1e-8)
+# psolve(prob, solver = "SCS", eps = 1e-6)
+
 ## ----dnlp, eval = FALSE-------------------------------------------------------
 # x <- Variable(2)
 # prob <- Problem(Minimize(sum_squares(x - c(1, 2))))

@@ -294,16 +294,6 @@ test_that("DPP parity: invalid param quad_form cases are NOT DPP", {
   expect_false(is_dpp(quad_form(x, alpha * P, assume_PSD = TRUE)))
 })
 
-## @cvxpy test_quad_dpp.py::TestQuadFormDPPCompilation::test_get_problem_data_without_P_value
-## @v19-pending: compile-without-parameter-values [now]
-test_that("DPP parity: param quad_form problem_data without P value (deferred)", {
-  ## CVXR builds the numeric problem data eagerly (cone_matrix_stuffing
-  ## contracts the parameter tensors with the current values), so it requires
-  ## P to have a value -- unlike CVXPY, which can compile the param_prog
-  ## structure without values. DPP re-solve once a value is set works (see
-  ## test_resolve_with_different_P_values); only the no-value compile differs.
-  skip("@v19-pending: CVXR compiles numeric problem data eagerly; requires P.value")
-})
 
 ## @cvxpy test_quad_dpp.py::TestQuadFormDPPCompilation::test_is_dpp_without_P_value
 test_that("DPP parity: param quad_form is_dpp works without P value", {
@@ -366,7 +356,9 @@ test_that("DPP parity: param quad_form in constraint re-solves with new P", {
   prob <- Problem(Minimize(sum_entries(x)), list(quad_form(x, P) <= 1))
 
   value(P) <- diag(2)
-  psolve(prob, solver = "CLARABEL")
+  ## quad_form(x, P) in a constraint is not DPP; CVXPY 1.9.3 gives the same
+  ## warning, once per problem.
+  expect_warning(psolve(prob, solver = "CLARABEL"), "not DPP")
   first_solution <- as.numeric(value(x))
   expect_equal(first_solution, rep(-1 / sqrt(2), 2), tolerance = 1e-3)
 
@@ -379,7 +371,7 @@ test_that("DPP parity: param quad_form in constraint re-solves with new P", {
 
   ## Re-solve must match a fresh problem with the same P (no stale factors).
   fresh_problem <- Problem(Minimize(sum_entries(x)), list(quad_form(x, P) <= 1))
-  psolve(fresh_problem, solver = "CLARABEL")
+  expect_warning(psolve(fresh_problem, solver = "CLARABEL"), "not DPP")
   expect_false(isTRUE(all.equal(first_solution, resolved_solution, tolerance = 1e-3)))
   expect_equal(resolved_solution, as.numeric(value(x)), tolerance = 1e-3)
 })
@@ -450,7 +442,8 @@ test_that("DPP parity: param quad_form in both objective and constraint re-solve
 
   value(P_obj) <- diag(2)
   value(P_constr) <- diag(2)
-  psolve(prob, solver = "CLARABEL")
+  ## Not DPP (quad_form in a constraint); CVXPY 1.9.3 gives the same warning.
+  expect_warning(psolve(prob, solver = "CLARABEL"), "not DPP")
   first_solution <- as.numeric(value(x))
 
   ## Change the constraint P only -- much tighter on x[1].
@@ -460,21 +453,13 @@ test_that("DPP parity: param quad_form in both objective and constraint re-solve
 
   fresh_problem <- Problem(Minimize(quad_form(x, P_obj)),
                            list(quad_form(x, P_constr) <= 4, sum_entries(x) == 1))
-  psolve(fresh_problem, solver = "CLARABEL")
+  expect_warning(psolve(fresh_problem, solver = "CLARABEL"), "not DPP")
   fresh_solution <- as.numeric(value(x))
 
   expect_false(isTRUE(all.equal(first_solution, resolved_solution, tolerance = 1e-3)))
   expect_equal(resolved_solution, fresh_solution, tolerance = 1e-3)
 })
 
-## @cvxpy test_quad_dpp.py::test_hermitian_param_resolve
-test_that("DPP parity: complex hermitian param quad_form re-solve is a deliberate gap", {
-  ## Complex-parameter DPP fast path is a deliberate CVXR feature gap: complex
-  ## Parameters are evaluated before Complex2Real because CVXR's R Matrix backend
-  ## cannot carry complex sparse parameter tensors. Ordinary complex solving is
-  ## still supported through Complex2Real. See test-complex-dpp-parity.R.
-  skip("Complex-parameter DPP fast path is a deliberate CVXR feature gap")
-})
 
 ## @cvxpy test_dpp.py::TestDcp::test_non_dpp_powers
 test_that("DPP parity: non-DPP powers solve correctly", {

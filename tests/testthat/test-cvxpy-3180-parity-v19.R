@@ -1,5 +1,5 @@
 ## CVXPY 1.9.0 PR #3180 parity tests (multi-bug "robustness" PR)
-## Ported from: cvxpy/tests (CVXPY 1.9.0, worktree ~/GitHub/cvxpy-1.9)
+## Ported from: cvxpy/tests (CVXPY 1.9.0, tag v1.9.0)
 ##
 ## #3180 is a multi-bug PR; each fix landed a small new test in a different
 ## CVXPY test file. CVXR already carried several of these behaviors (ported
@@ -178,7 +178,8 @@ test_that("CVXPY 1.9 parity (#3180): power(b, x) with constant/parametric base b
   value(b) <- 2.0
   expect_false(is.null(power(b, x)))
   prob3 <- Problem(Minimize(power(b, x)), list(x >= 1, x <= 3))
-  psolve(prob3, solver = "CLARABEL")
+  ## Not DPP; CVXPY 1.9.3 gives the same warning.
+  expect_warning(psolve(prob3, solver = "CLARABEL"), "not DPP")
   expect_equal(as.numeric(value(x)), 1.0, tolerance = 1e-3)
 })
 
@@ -227,34 +228,7 @@ test_that("CVXPY 1.9 parity (#3180): a^x (rpow) for constant base a", {
 # =====================================================================
 # test_quantum_rel_entr.py::TestQuantumRelEntr::test_real_inputs
 # =====================================================================
-## @cvxpy test_quantum_rel_entr.py::TestQuantumRelEntr::test_real_inputs
-## @not-targeted: quantum-information atoms are out of CVXR's scope; see
-##   CLAUDE.md "Remaining Work" and atoms/quantum_rel_entr.R
-test_that("CVXPY 1.9 parity (#3180): quantum_rel_entr with real inputs", {
-  skip("NOT TARGETED: quantum-information atoms are out of CVXR's scope (see atoms/quantum_rel_entr.R)")
-  n <- 2L
-  X <- Variable(c(n, n), symmetric = TRUE)
-  Y <- diag(n)
-  prob <- Problem(Minimize(quantum_rel_entr(X, Y)),
-                  list(matrix_trace(X) == 1, PSD(X)))
-  psolve(prob, solver = "CLARABEL")
-  expect_equal(status(prob), "optimal")
-  expect_equal(as.numeric(value(prob)), -log(n), tolerance = 1e-3)
-})
 
 # =====================================================================
 # test_von_neumann_entr.py::Test_von_neumann_entr::test_max_entropy
 # =====================================================================
-## @cvxpy test_von_neumann_entr.py::Test_von_neumann_entr::test_max_entropy
-## @not-targeted: quantum-information atoms are out of CVXR's scope; see
-##   CLAUDE.md "Remaining Work" and atoms/von_neumann_entr.R
-test_that("CVXPY 1.9 parity (#3180): von_neumann_entr max entropy is log(n)", {
-  skip("NOT TARGETED: quantum-information atoms are out of CVXR's scope (see atoms/von_neumann_entr.R)")
-  n <- 3L
-  N <- Variable(c(n, n), symmetric = TRUE)
-  prob <- Problem(Maximize(von_neumann_entr(N)),
-                  list(matrix_trace(N) == 1, PSD(N)))
-  psolve(prob, solver = "CLARABEL")
-  expect_equal(status(prob), "optimal")
-  expect_equal(as.numeric(value(prob)), log(n), tolerance = 1e-3)
-})

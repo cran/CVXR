@@ -12,7 +12,7 @@
 
 <meta name="author" content="Anqi Fu, Balasubramanian Narasimhan, and Stephen Boyd" />
 
-<meta name="date" content="2026-08-23" />
+<meta name="date" content="2026-10-18" />
 
 <title>What’s New in CVXR</title>
 
@@ -342,7 +342,7 @@ code > span.er { color: #a61717; background-color: #e3d2d2; }
 <h1 class="title toc-ignore">What’s New in CVXR</h1>
 <h4 class="author">Anqi Fu, Balasubramanian Narasimhan, and Stephen
 Boyd</h4>
-<h4 class="date">2026-08-23</h4>
+<h4 class="date">2026-10-18</h4>
 
 
 
@@ -353,10 +353,318 @@ fine-grained list see the package <code>NEWS</code> file
 see <code>vignette(&quot;cvxr_intro&quot;)</code>; for worked examples, visit the
 <a href="https://cvxr.rbind.io">CVXR website</a>.</p>
 <ul>
+<li><a href="#cvxr-193">CVXR 1.9.3</a> — correctness fixes, matrix norms
+as in base R, CVXPY 1.9 solver selection</li>
+<li><a href="#cvxr-192">CVXR 1.9.2</a> — correctness fixes,
+solver-options overhaul, faster solves</li>
 <li><a href="#cvxr-19x">CVXR 1.9.1</a> — disciplined nonlinear
 programming, derivatives, bounds propagation, new atoms</li>
 <li><a href="#cvxr-18x">CVXR 1.8.x</a> — the ground-up S7 rewrite</li>
 </ul>
+<div id="cvxr-193" class="section level1">
+<h1>CVXR 1.9.3</h1>
+<p><code>CVXR</code> 1.9.3 tracks CVXPY 1.9.3. Like 1.9.2, it is chiefly
+a <strong>correctness release</strong>: several defects that returned
+wrong answers with no error or warning are fixed. Matrix norms now mean
+what they mean in base R, and the solver is chosen the way CVXPY 1.9
+chooses it.</p>
+<div id="correctness" class="section level2">
+<h2>Correctness</h2>
+<p>These fixes change results. The new results are the answers to the
+problem you wrote.</p>
+<ul>
+<li><strong>Gurobi</strong> solved quadratic objectives with cross
+terms, such as <code>quad_form(w, Sigma)</code> in a portfolio problem,
+with every cross term halved. This was present in 1.9.2. Gurobi’s
+second-order-cone duals also had the wrong sign.</li>
+<li><strong>CVXOPT</strong> reported feasible problems with only
+equality constraints as infeasible, and unbounded problems as
+optimal.</li>
+<li><code>perspective()</code> of a function of a
+<code>symmetric</code>, <code>PSD</code> or <code>NSD</code> matrix
+variable returned a wrong optimum.</li>
+<li>A DGP problem with parameters could be reported DPP and solved with
+wrong solver data.</li>
+<li><code>gmatmul()</code> with parameters on both sides gave a wrong
+answer under <code>gp = TRUE</code>.</li>
+<li><code>psolve(solver = &quot;CLARABEL&quot;, warm_start = TRUE)</code> returned
+the previous optimum when the cones had changed.</li>
+<li>A complex variable declared <code>PSD</code> or <code>NSD</code>
+lost its cone.</li>
+<li><code>sum_entries(x, axis = 2)</code> of a one-row expression gave
+wrong answers or crashed R. Present in 1.9.2.</li>
+<li><code>%*%</code> with a scalar operand that does not conform, as in
+<code>2 %*% x</code> for a 2 x 3 <code>x</code>, or with a 1 x 1 operand
+that does not conform, built a product that gave a scalar product or
+crashed R. Both are now errors, as in base R; use <code>*</code> to
+multiply by a scalar. A scalar operand that conforms, as in
+<code>x %*% 2</code> for a 3 x 1 <code>x</code>, is a product, as in
+base R.</li>
+<li><code>sum()</code>, <code>max()</code>, <code>min()</code> and
+<code>prod()</code> of an expression took a named <code>axis</code> as
+one more operand, so <code>sum(x, axis = 2)</code> was
+<code>sum(x + 2)</code>. They now honor <code>axis</code> and
+<code>keepdims</code>.</li>
+<li><code>sum()</code>, <code>prod()</code>, <code>max()</code> and
+<code>min()</code> with more than one operand now mean what they mean in
+base R: <code>sum(x, 2)</code> is <code>sum(x) + 2</code> and
+<code>max(x, y)</code> is one scalar, the largest entry of either. They
+were <code>sum(x + 2)</code>, <code>prod(x * y)</code> and the
+elementwise maximum and minimum; use <code>max_elemwise()</code> and
+<code>min_elemwise()</code> for those.</li>
+<li><code>max_elemwise()</code> and <code>min_elemwise()</code> take
+<code>na.rm</code>, and <code>hstack()</code> and <code>vstack()</code>
+take <code>deparse.level</code>, as <code>pmax()</code> and
+<code>rbind()</code> do, with no effect.
+<code>max_elemwise(u, v, na.rm = TRUE)</code> used to take
+<code>TRUE</code> as a third operand. Named operands, as from
+<code>do.call(vstack, split(...))</code>, are accepted as before.</li>
+<li><code>x / A</code> with a matrix or vector <code>A</code> divided
+every entry of <code>x</code> by <code>A[1, 1]</code>. It is now
+entrywise, as in CVXPY. Present in 1.9.2.</li>
+<li><code>x / d</code> with shapes that do not broadcast, such as a 2 x
+3 <code>x</code> and a length-3 <code>d</code>, recycled the divisor
+silently. It is now an error, as in CVXPY; a row or column divisor still
+broadcasts.</li>
+<li><code>value()</code> of a sum, a product or an index of a
+sparse-matrix constant failed with “non-conformable arrays” or
+“subscript out of bounds”, and a sum of two sparse constants came back
+flattened to one column. These now evaluate; a mixed sparse and dense
+result is a base matrix, a sparse one stays sparse.</li>
+<li>Constants from Matrix classes other than <code>dgCMatrix</code> were
+misread: a unit <code>Diagonal(n)</code> was all zeros, so
+<code>quad_form(x, Diagonal(n))</code> was unbounded. Present in
+1.9.2.</li>
+<li>A sparse <code>bounds</code> matrix bound only its stored entries.
+As in CVXPY, it is now accepted only on a <code>sparsity</code> variable
+with the same pattern. Present in 1.9.2.</li>
+<li>A CLARABEL or OSQP warm re-solve after a parameter became zero, or
+nonzero, returned the previous optimum as optimal. Present in
+1.9.2.</li>
+<li><code>conv()</code>, <code>cumsum()</code> and <code>kron()</code>
+were treated as log-log affine, so a geometric program containing them
+was accepted and could solve to a wrong value. Such a problem is now
+rejected, as in CVXPY.</li>
+<li>Calling <code>problem_data()</code> on a geometric program between
+two solves made the next solve after a parameter change return the
+previous optimum. <code>problem_data()</code> now goes through the same
+compile cache as <code>psolve()</code>.</li>
+<li><code>max_elemwise()</code> and <code>min_elemwise()</code> of a
+column and a row recycled instead of broadcasting, so
+<code>psolve()</code> returned a wrong objective.</li>
+<li>On an expression, <code>log(x, base)</code> ignored
+<code>base</code>, <code>outer(x, y, FUN)</code> ignored
+<code>FUN</code> and <code>diag(x, nrow)</code> ignored
+<code>nrow</code>. <code>base</code> is now honored; a <code>FUN</code>
+other than <code>&quot;*&quot;</code>, or a <code>nrow</code>, is an error.</li>
+<li><code>x[NULL, ]</code> of an expression returned all of
+<code>x</code>, and <code>x[c(TRUE, NA, FALSE), ]</code> dropped the
+<code>NA</code>. Both are now errors.</li>
+<li><code>cumsum(X)</code> of a matrix expression is now column-wise, as
+in CVXPY and as <code>cumprod()</code> and <code>cummax()</code> already
+were.</li>
+</ul>
+</div>
+<div id="matrix-norms-follow-base-r" class="section level2">
+<h2>Matrix norms follow base R</h2>
+<p>With no <code>axis</code>, <code>cvxr_norm(X, p)</code> and
+<code>norm(X, type)</code> on a matrix now agree with base R’s
+<code>norm()</code> and with CVXPY:</p>
+<ul>
+<li><code>p = 1</code> is the maximum absolute column sum.</li>
+<li><code>p = 2</code> is the largest singular value.</li>
+<li><code>p = Inf</code> is the maximum absolute row sum.</li>
+</ul>
+<p>They used to be entrywise. A row vector is a 1 x n matrix, as in base
+R. Any other <code>p</code> on a matrix is now an error. For the
+entrywise norms use <code>cvxr_norm(X, &quot;fro&quot;)</code>,
+<code>norm1(X)</code> or <code>p_norm(X, p)</code>.
+<code>cvxr_norm(X, &quot;nuc&quot;)</code> now gives the nuclear norm. With no
+<code>type</code>, <code>norm(X)</code> of an expression is the spectral
+norm, as in CVXPY; on an ordinary R matrix it is base R’s one-norm.</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a>X <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="fu">c</span>(<span class="dv">1</span>, <span class="sc">-</span><span class="dv">2</span>, <span class="dv">3</span>, <span class="dv">4</span>), <span class="dv">2</span>, <span class="dv">2</span>)</span>
+<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a><span class="fu">value</span>(<span class="fu">cvxr_norm</span>(<span class="fu">Constant</span>(X), <span class="dv">1</span>))   <span class="co"># 7, as norm(X, &quot;1&quot;)</span></span>
+<span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a><span class="fu">value</span>(<span class="fu">norm1</span>(<span class="fu">Constant</span>(X)))          <span class="co"># 10, the entrywise 1-norm</span></span></code></pre></div>
+</div>
+<div id="base-r-functions-keep-their-meaning" class="section level2">
+<h2>Base R functions keep their meaning</h2>
+<p><code>CVXR</code> masks <code>diag()</code>, <code>norm()</code>,
+<code>outer()</code>, <code>sd()</code>, <code>var()</code> and
+<code>convolve()</code> so that they also work on expressions. On
+anything that is not an expression, each is now exactly the base R or
+stats function, called as written. On an expression each follows CVXPY,
+and an argument meant only for ordinary data, such as
+<code>na.rm</code>, is an error.</p>
+<p><code>power()</code> is different: it is CVXPY’s
+<code>power(x, p)</code> for any argument, as before, and the new
+<code>cvxr_power()</code> is the same function. It masks the unrelated
+<code>stats::power()</code>, a <code>glm()</code> link, so with
+<code>CVXR</code> attached write <code>stats::power()</code> in a
+<code>glm()</code> family.</p>
+</div>
+<div id="solver-selection" class="section level2">
+<h2>Solver selection</h2>
+<p>The solver is now chosen as in CVXPY 1.9: first from the problem’s
+structure, and then the solver’s QP or conic interface follows. As a
+result, a problem may be solved by a different installed solver than in
+1.9.2:</p>
+<ul>
+<li>Commercial solvers are preferred for QPs and mixed-integer QPs
+too.</li>
+<li>SCIP solves mixed-integer QPs.</li>
+<li>A named HiGHS, Gurobi, CPLEX or Xpress solves an LP through its
+conic interface.</li>
+<li>Falling back to a non-default solver warns.</li>
+<li>ECOS_BB is never chosen unless you name it.</li>
+</ul>
+<p>When no installed solver fits, the error reads “No installed solver
+could handle this problem.”</p>
+</div>
+<div id="solvers" class="section level2">
+<h2>Solvers</h2>
+<ul>
+<li><strong>MOSEK</strong> takes its status from the solution status, as
+CVXPY does, so an iteration or time limit is no longer an error by
+itself. The simplex optimizers work.</li>
+<li><strong>HiGHS</strong> accepts options nested in a
+<code>highs_options</code> list. An option HiGHS rejects is now an error
+rather than being dropped.</li>
+<li><strong>Gurobi</strong> <code>warm_start = TRUE</code> seeds the
+start point from the variables’ values.</li>
+<li><strong>CPLEX</strong> returns dual values for continuous problems
+with second-order cones; they were all missing.</li>
+<li><strong>SCS</strong> exposes the infeasibility certificate of an
+infeasible solve through <code>dual_value()</code>.</li>
+<li><code>solver_stats(prob)@extra_stats</code> now carries the raw
+solver result for OSQP, ECOS, Gurobi, HiGHS and PIQP as well.</li>
+<li><strong>GLPK_MI</strong> reports an infeasible mixed-integer problem
+as <code>infeasible</code>; it was a solver error.</li>
+<li>Solving no longer advances R’s random number stream, so
+<code>set.seed()</code> followed by a solve and then random draws gives
+the same draws as without the solve. Present in every earlier
+version.</li>
+</ul>
+</div>
+<div id="new-features" class="section level2">
+<h2>New features</h2>
+<ul>
+<li><code>geo_mean()</code> accepts arguments of any shape and gains
+<code>axis</code> and <code>keepdims</code>. <code>cvxr_var()</code>
+gains them too.</li>
+<li>Exact <code>geo_mean(x, approx = FALSE)</code> and
+<code>PowConeND</code> constraints now solve on SCS and MOSEK as well as
+Clarabel.</li>
+<li><code>curvature()</code> reports log-log and quasi curvature instead
+of <code>&quot;UNKNOWN&quot;</code>. The new <code>curvatures()</code> returns
+every curvature that applies, and <code>log_log_curvature()</code> and
+<code>is_diag()</code> are new as well.</li>
+<li>A quadratic objective over a structured variable
+(<code>symmetric</code>, <code>PSD</code>, <code>diag</code>, …) now
+solves on QP solvers.</li>
+</ul>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fu">Variable</span>(<span class="at">pos =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a>y <span class="ot">&lt;-</span> <span class="fu">Variable</span>(<span class="at">pos =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a><span class="fu">curvature</span>(x <span class="sc">*</span> y)                <span class="co"># &quot;LOG-LOG AFFINE&quot;</span></span>
+<span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a><span class="fu">curvature</span>(<span class="fu">ceiling</span>(<span class="fu">Variable</span>()))  <span class="co"># &quot;QUASILINEAR&quot;</span></span></code></pre></div>
+</div>
+<div id="performance" class="section level2">
+<h2>Performance</h2>
+<ul>
+<li>The first solve of a parametric (DPP) problem compiles about twice
+as fast and uses far less memory.</li>
+<li>A DPP problem with a parametric quadratic objective keeps its
+compiled form across solves.</li>
+<li><code>psolve(nlp = TRUE)</code> no longer makes dense copies of
+sparse constant matrices.</li>
+</ul>
+</div>
+</div>
+<div id="cvxr-192" class="section level1">
+<h1>CVXR 1.9.2</h1>
+<p><code>CVXR</code> 1.9.2 tracks CVXPY 1.9.2. It is primarily a
+<strong>correctness release</strong>: several defects that returned
+plausible-looking wrong answers with no error or warning are fixed,
+solver options are easier to pass and harder to lose silently, and
+solving is faster across the board.</p>
+<div id="correctness-weighted-quadratic-objectives" class="section level2">
+<h2>Correctness: weighted quadratic objectives</h2>
+<p>A constant weight multiplying <code>sum(square(x))</code> was
+discarded when the quadratic objective was assembled, so penalized
+least-squares problems were solved with the wrong penalty — ridge
+regression being the common case, where every value of the penalty
+parameter returned the same fit. The defect had been present since
+1.8.2; <code>sum_squares()</code>, <code>quad_form()</code>, and
+<code>p_norm(x, 2)^2</code> were never affected. If you used a weighted
+<code>sum(square(x))</code> objective, results can legitimately change
+with this release — they are now the answers to the problem you
+wrote.</p>
+</div>
+<div id="dual_value-returns-constraint-shaped-duals" class="section level2">
+<h2><code>dual_value()</code> returns constraint-shaped duals</h2>
+<p><code>dual_value()</code> now returns a matrix shaped like its
+constraint rather than a flat vector, making the documented return type
+accurate. Linear indexing (<code>d[3]</code>) is unchanged, since R
+matrices index linearly in column-major order, but code calling
+<code>length()</code> or <code>dim()</code> on a dual may need
+adjusting. Scalar constraints, <code>SOC</code>, and
+<code>ExpCone</code> duals are deliberately unchanged, matching
+CVXPY.</p>
+</div>
+<div id="solver-options" class="section level2">
+<h2>Solver options</h2>
+<p>Passing solver options is now more uniform, and options can no longer
+vanish silently:</p>
+<ul>
+<li>The standard tolerance names <code>feastol</code>,
+<code>reltol</code>, <code>abstol</code>, and <code>num_iter</code> now
+also map onto MOSEK and HiGHS.</li>
+<li>A standard option that a solver cannot express now produces a
+<strong>warning</strong> (condition class
+<code>cvxr_unmapped_solver_param</code>) instead of being silently
+dropped.</li>
+<li><strong>MOSEK</strong> accepts CVXPY-style <code>mosek_params</code>
+and the <code>eps</code> keyword, which fans out to MOSEK’s tolerance
+parameters exactly as in CVXPY; all options are routed to the correct
+<code>Rmosek</code> parameter groups.</li>
+<li><strong>SCS</strong> accepts <code>eps</code>, which sets both
+<code>eps_abs</code> and <code>eps_rel</code>.</li>
+</ul>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a><span class="fu">psolve</span>(prob, <span class="at">solver =</span> <span class="st">&quot;MOSEK&quot;</span>, <span class="at">eps =</span> <span class="dv">1</span>e<span class="sc">-</span><span class="dv">8</span>)</span>
+<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a><span class="fu">psolve</span>(prob, <span class="at">solver =</span> <span class="st">&quot;SCS&quot;</span>, <span class="at">eps =</span> <span class="dv">1</span>e<span class="sc">-</span><span class="dv">6</span>)</span></code></pre></div>
+</div>
+<div id="new-warnings-and-catchable-errors" class="section level2">
+<h2>New warnings and catchable errors</h2>
+<ul>
+<li>A parameterized problem that is not DPP now warns that repeated
+solves will not be faster, matching CVXPY; the answers are
+unchanged.</li>
+<li><code>matrix_frac()</code> with an ill-conditioned second argument
+now returns a value (as CVXPY does) and warns, where it previously
+raised R’s “computationally singular” error.</li>
+<li>Five error conditions — <code>DPPError</code>,
+<code>DGPError</code>, <code>DQCPError</code>, <code>DNLPError</code>,
+and <code>ParameterError</code> — are now catchable by class with
+<code>tryCatch()</code>, as in CVXPY; previously they could only be
+matched by message text.</li>
+</ul>
+</div>
+<div id="mixed-integer-declarations" class="section level2">
+<h2>Mixed-integer declarations</h2>
+<p>A <em>partial</em> <code>boolean</code>/<code>integer</code> index
+list (for example <code>Variable(2, boolean = c(1))</code>) now
+correctly makes the problem mixed-integer. Such problems previously
+appeared to solve with a continuous solver; they now require a
+mixed-integer-capable solver and say so if none is installed.</p>
+</div>
+<div id="performance-1" class="section level2">
+<h2>Performance</h2>
+<p>1.9.2 is roughly a third faster than 1.9.1 overall, with
+substantially lower memory use on larger problems, and DQCP problems
+solve dramatically faster: the bisection now compiles its subproblem
+once and re-solves it per iterate instead of rebuilding it from
+scratch.</p>
+</div>
+</div>
 <div id="cvxr-19x" class="section level1">
 <h1>CVXR 1.9.1</h1>
 <p><code>CVXR</code> 1.9.1 is the first CRAN release since 1.8.2 and is
@@ -374,10 +682,10 @@ You build the problem from differentiable atoms, check it with
 and the disciplined nonlinear grammar additionally allows smooth atoms
 in forms DCP forbids (for example, a product of two variable-dependent
 expressions).</p>
-<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fu">Variable</span>(<span class="dv">2</span>)</span>
-<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a>prob <span class="ot">&lt;-</span> <span class="fu">Problem</span>(<span class="fu">Minimize</span>(<span class="fu">sum_squares</span>(x <span class="sc">-</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>))))</span>
-<span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a><span class="fu">is_dnlp</span>(prob)                       <span class="co"># TRUE</span></span>
-<span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a><span class="fu">psolve</span>(prob, <span class="at">nlp =</span> <span class="cn">TRUE</span>)            <span class="co"># solved through the NLP path</span></span></code></pre></div>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fu">Variable</span>(<span class="dv">2</span>)</span>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a>prob <span class="ot">&lt;-</span> <span class="fu">Problem</span>(<span class="fu">Minimize</span>(<span class="fu">sum_squares</span>(x <span class="sc">-</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>))))</span>
+<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a><span class="fu">is_dnlp</span>(prob)                       <span class="co"># TRUE</span></span>
+<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a><span class="fu">psolve</span>(prob, <span class="at">nlp =</span> <span class="cn">TRUE</span>)            <span class="co"># solved through the NLP path</span></span></code></pre></div>
 <ul>
 <li><strong>New smooth atoms</strong> usable anywhere in a DNLP:
 <code>sin()</code>, <code>cos()</code>, <code>tan()</code>,
@@ -413,15 +721,15 @@ Request derivatives at solve time with
 <code>requires_grad = TRUE</code>.</p>
 <p><strong>Forward mode</strong> (perturb parameters, see the change in
 the solution):</p>
-<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a><span class="fu">psolve</span>(problem, <span class="at">requires_grad =</span> <span class="cn">TRUE</span>)</span>
-<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a><span class="fu">delta</span>(a) <span class="ot">&lt;-</span> da                      <span class="co"># perturbation of parameter a</span></span>
-<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a><span class="fu">derivative</span>(problem)                 <span class="co"># propagate forward</span></span>
-<span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a><span class="fu">delta</span>(x)                            <span class="co"># resulting change in variable x</span></span></code></pre></div>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a><span class="fu">psolve</span>(problem, <span class="at">requires_grad =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a><span class="fu">delta</span>(a) <span class="ot">&lt;-</span> da                      <span class="co"># perturbation of parameter a</span></span>
+<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a><span class="fu">derivative</span>(problem)                 <span class="co"># propagate forward</span></span>
+<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a><span class="fu">delta</span>(x)                            <span class="co"># resulting change in variable x</span></span></code></pre></div>
 <p><strong>Reverse mode</strong> (gradient of the solution with respect
 to parameters):</p>
-<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a><span class="fu">psolve</span>(problem, <span class="at">requires_grad =</span> <span class="cn">TRUE</span>)</span>
-<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a><span class="fu">backward</span>(problem)                   <span class="co"># propagate backward</span></span>
-<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a><span class="fu">gradient</span>(a)                         <span class="co"># d(solution) / d(a)</span></span></code></pre></div>
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a><span class="fu">psolve</span>(problem, <span class="at">requires_grad =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a><span class="fu">backward</span>(problem)                   <span class="co"># propagate backward</span></span>
+<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a><span class="fu">gradient</span>(a)                         <span class="co"># d(solution) / d(a)</span></span></code></pre></div>
 <p>The chain rule is wired through the <code>Dgp2Dcp</code> (log/exp)
 and <code>Complex2Real</code> reductions, so geometric and complex
 problems differentiate too. The derivative API is backed by the optional
@@ -434,9 +742,9 @@ Analysis</a>.</p>
 <p><code>get_bounds()</code> now works on <strong>any
 expression</strong>, not just variables, propagating interval bounds
 through affine, elementwise, and piecewise-linear atoms:</p>
-<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fu">Variable</span>(<span class="dv">3</span>, <span class="at">bounds =</span> <span class="fu">list</span>(<span class="sc">-</span><span class="dv">1</span>, <span class="dv">2</span>))</span>
-<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a><span class="fu">get_bounds</span>(A <span class="sc">%*%</span> x <span class="sc">+</span> b)         <span class="co"># bounds propagated through the affine map</span></span>
-<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a><span class="fu">get_bounds</span>(<span class="fu">abs</span>(x))             <span class="co"># and through atoms</span></span></code></pre></div>
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fu">Variable</span>(<span class="dv">3</span>, <span class="at">bounds =</span> <span class="fu">list</span>(<span class="sc">-</span><span class="dv">1</span>, <span class="dv">2</span>))</span>
+<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a><span class="fu">get_bounds</span>(A <span class="sc">%*%</span> x <span class="sc">+</span> b)         <span class="co"># bounds propagated through the affine map</span></span>
+<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a><span class="fu">get_bounds</span>(<span class="fu">abs</span>(x))             <span class="co"># and through atoms</span></span></code></pre></div>
 <p>Variable bounds may also be <strong>sparse <code>Matrix</code>
 objects</strong> or <strong>symbolic bounds</strong> involving
 <code>Parameter</code>s; symbolic bounds are enforced at solve time and
@@ -454,7 +762,7 @@ argument</strong> (<code>&quot;dcp&quot;</code> or <code>&quot;dgp&quot;</code>)
 CVXPY’s <code>is_dpp(context = ...)</code>.</li>
 </ul>
 </div>
-<div id="solvers" class="section level2">
+<div id="solvers-1" class="section level2">
 <h2>Solvers</h2>
 <ul>
 <li><strong>CPLEX</strong> now solves LP / SOCP / MI-LP / MI-SOCP
@@ -478,7 +786,7 @@ and <code>ignore_dpp</code> arguments, matching CVXPY’s
 <code>...</code>.</li>
 </ul>
 </div>
-<div id="performance" class="section level2">
+<div id="performance-2" class="section level2">
 <h2>Performance</h2>
 <p>Canonicalization and solving are now faster than the 1.8.2 CRAN
 release (roughly 5–13% lower wall-clock on solve-dominated problems such
@@ -496,7 +804,7 @@ for long-term maintainability. It is approximately 4–5x faster than the
 previous S4-based release. This section summarizes the key changes from
 CVXR 1.x that may affect users.</p>
 </div>
-<div id="new-features" class="section level2">
+<div id="new-features-1" class="section level2">
 <h2>New Features</h2>
 <ul>
 <li><strong>S7 class system</strong> replaces S4 for all expression,
@@ -537,18 +845,18 @@ and <code>numeric</code> objects work natively without wrapping.</li>
 <h2>New solve interface</h2>
 <p>The primary solve function is now <code>psolve()</code>, which
 returns the optimal value directly:</p>
-<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a><span class="fu">library</span>(CVXR)</span>
-<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fu">Variable</span>(<span class="dv">2</span>)</span>
-<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a>prob <span class="ot">&lt;-</span> <span class="fu">Problem</span>(<span class="fu">Minimize</span>(<span class="fu">sum_squares</span>(x)), <span class="fu">list</span>(x <span class="sc">&gt;=</span> <span class="dv">1</span>))</span>
-<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a>opt_val <span class="ot">&lt;-</span> <span class="fu">psolve</span>(prob)       <span class="co"># returns optimal value directly</span></span>
-<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a>x_val <span class="ot">&lt;-</span> <span class="fu">value</span>(x)             <span class="co"># extract variable value</span></span>
-<span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a>prob_status <span class="ot">&lt;-</span> <span class="fu">status</span>(prob)   <span class="co"># check status</span></span></code></pre></div>
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a><span class="fu">library</span>(CVXR)</span>
+<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fu">Variable</span>(<span class="dv">2</span>)</span>
+<span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a>prob <span class="ot">&lt;-</span> <span class="fu">Problem</span>(<span class="fu">Minimize</span>(<span class="fu">sum_squares</span>(x)), <span class="fu">list</span>(x <span class="sc">&gt;=</span> <span class="dv">1</span>))</span>
+<span id="cb8-4"><a href="#cb8-4" tabindex="-1"></a>opt_val <span class="ot">&lt;-</span> <span class="fu">psolve</span>(prob)       <span class="co"># returns optimal value directly</span></span>
+<span id="cb8-5"><a href="#cb8-5" tabindex="-1"></a>x_val <span class="ot">&lt;-</span> <span class="fu">value</span>(x)             <span class="co"># extract variable value</span></span>
+<span id="cb8-6"><a href="#cb8-6" tabindex="-1"></a>prob_status <span class="ot">&lt;-</span> <span class="fu">status</span>(prob)   <span class="co"># check status</span></span></code></pre></div>
 <p>The old <code>solve()</code> still works but returns a
 backward-compatible list:</p>
-<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a>result <span class="ot">&lt;-</span> <span class="fu">solve</span>(prob)</span>
-<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a>result<span class="sc">$</span>value       <span class="co"># optimal value</span></span>
-<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a>result<span class="sc">$</span><span class="fu">getValue</span>(x) <span class="co"># variable value (deprecated)</span></span>
-<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a>result<span class="sc">$</span>status      <span class="co"># problem status</span></span></code></pre></div>
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a>result <span class="ot">&lt;-</span> <span class="fu">solve</span>(prob)</span>
+<span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a>result<span class="sc">$</span>value       <span class="co"># optimal value</span></span>
+<span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a>result<span class="sc">$</span><span class="fu">getValue</span>(x) <span class="co"># variable value (deprecated)</span></span>
+<span id="cb9-4"><a href="#cb9-4" tabindex="-1"></a>result<span class="sc">$</span>status      <span class="co"># problem status</span></span></code></pre></div>
 </div>
 <div id="breaking-changes-from-cvxr-1.x" class="section level2">
 <h2>Breaking Changes from CVXR 1.x</h2>
@@ -648,108 +956,9 @@ MIP), CVXOPT (LP, SOCP), PIQP (QP), SCIP, and XPRESS</li>
 </div>
 <div id="supported-solvers" class="section level3">
 <h3>Supported solvers</h3>
-<table>
-<thead>
-<tr class="header">
-<th>Solver</th>
-<th>R Package</th>
-<th>Type</th>
-<th>Problem Classes</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td>CLARABEL</td>
-<td><code>clarabel</code></td>
-<td>Conic</td>
-<td>LP, QP, SOCP, SDP, ExpCone, PowCone</td>
-</tr>
-<tr class="even">
-<td>SCS</td>
-<td><code>scs</code></td>
-<td>Conic</td>
-<td>LP, QP, SOCP, SDP, ExpCone, PowCone</td>
-</tr>
-<tr class="odd">
-<td>MOSEK</td>
-<td><code>Rmosek</code></td>
-<td>Conic</td>
-<td>LP, QP, SOCP, SDP, ExpCone, PowCone</td>
-</tr>
-<tr class="even">
-<td>ECOS</td>
-<td><code>ECOSolveR</code></td>
-<td>Conic</td>
-<td>LP, SOCP, ExpCone</td>
-</tr>
-<tr class="odd">
-<td>ECOS_BB</td>
-<td><code>ECOSolveR</code></td>
-<td>Conic</td>
-<td>LP, SOCP, ExpCone + MI</td>
-</tr>
-<tr class="even">
-<td>GUROBI</td>
-<td><code>gurobi</code></td>
-<td>Conic/QP</td>
-<td>LP, QP, SOCP, MI</td>
-</tr>
-<tr class="odd">
-<td>GLPK</td>
-<td><code>Rglpk</code></td>
-<td>Conic</td>
-<td>LP</td>
-</tr>
-<tr class="even">
-<td>GLPK_MI</td>
-<td><code>Rglpk</code></td>
-<td>Conic</td>
-<td>LP, MILP</td>
-</tr>
-<tr class="odd">
-<td>HIGHS</td>
-<td><code>highs</code></td>
-<td>Conic/QP</td>
-<td>LP, QP, MILP</td>
-</tr>
-<tr class="even">
-<td>CVXOPT</td>
-<td><code>cccp</code></td>
-<td>Conic</td>
-<td>LP, SOCP</td>
-</tr>
-<tr class="odd">
-<td>OSQP</td>
-<td><code>osqp</code></td>
-<td>QP</td>
-<td>LP, QP</td>
-</tr>
-<tr class="even">
-<td>CPLEX</td>
-<td><code>Rcplex</code></td>
-<td>Conic/QP</td>
-<td>LP, QP, SOCP, MI</td>
-</tr>
-<tr class="odd">
-<td>PIQP</td>
-<td><code>piqp</code></td>
-<td>QP</td>
-<td>LP, QP</td>
-</tr>
-<tr class="even">
-<td>SCIP</td>
-<td><code>scip</code></td>
-<td>Conic</td>
-<td>LP, MILP, SOCP, MI-SOCP</td>
-</tr>
-<tr class="odd">
-<td>XPRESS</td>
-<td><code>xpress</code></td>
-<td>Conic/QP</td>
-<td>LP, QP, SOCP, MI</td>
-</tr>
-</tbody>
-</table>
+<p>The current table of solvers and the problem classes each one handles
+is kept on the website: <a href="https://cvxr.rbind.io/examples/solvers/using-other-solvers.html#solver-capabilities">Solver
+Capabilities</a>.</p>
 <p>Smooth nonlinear programs additionally use the <code>IPOPT</code> and
 <code>UNO</code> NLP solvers (see <a href="#cvxr-19x">CVXR
 1.9.1</a>).</p>
@@ -817,12 +1026,12 @@ MIP), CVXOPT (LP, SOCP), PIQP (QP), SCIP, and XPRESS</li>
 <div id="math-function-dispatch" class="section level3">
 <h3>Math function dispatch</h3>
 <p>Standard R math functions work directly on CVXR expressions:</p>
-<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fu">Variable</span>(<span class="dv">3</span>)</span>
-<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a><span class="fu">abs</span>(x)        <span class="co"># elementwise absolute value</span></span>
-<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a><span class="fu">sqrt</span>(x)       <span class="co"># elementwise square root</span></span>
-<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a><span class="fu">sum</span>(x)        <span class="co"># sum of entries</span></span>
-<span id="cb7-5"><a href="#cb7-5" tabindex="-1"></a><span class="fu">max</span>(x)        <span class="co"># maximum entry</span></span>
-<span id="cb7-6"><a href="#cb7-6" tabindex="-1"></a><span class="fu">norm</span>(x, <span class="st">&quot;2&quot;</span>)  <span class="co"># Euclidean norm</span></span></code></pre></div>
+<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fu">Variable</span>(<span class="dv">3</span>)</span>
+<span id="cb10-2"><a href="#cb10-2" tabindex="-1"></a><span class="fu">abs</span>(x)        <span class="co"># elementwise absolute value</span></span>
+<span id="cb10-3"><a href="#cb10-3" tabindex="-1"></a><span class="fu">sqrt</span>(x)       <span class="co"># elementwise square root</span></span>
+<span id="cb10-4"><a href="#cb10-4" tabindex="-1"></a><span class="fu">sum</span>(x)        <span class="co"># sum of entries</span></span>
+<span id="cb10-5"><a href="#cb10-5" tabindex="-1"></a><span class="fu">max</span>(x)        <span class="co"># maximum entry</span></span>
+<span id="cb10-6"><a href="#cb10-6" tabindex="-1"></a><span class="fu">norm</span>(x, <span class="st">&quot;2&quot;</span>)  <span class="co"># Euclidean norm</span></span></code></pre></div>
 </div>
 <div id="boolean-logic-atoms" class="section level3">
 <h3>Boolean logic atoms</h3>
@@ -893,10 +1102,10 @@ proper row vector of shape <code>(1, n)</code> rather than collapsing to
 a 1D vector. When comparing such a result with an R numeric vector
 (which CVXR treats as a column), you may need to use <code>t()</code> or
 <code>matrix(..., nrow = 1)</code> to match shapes:</p>
-<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a><span class="do">## Old (worked in CVXR 1.x because axis reductions were 1D):</span></span>
-<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a><span class="fu">sum_entries</span>(X, <span class="at">axis =</span> <span class="dv">2</span>) <span class="sc">==</span> target_vec</span>
-<span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a><span class="do">## New (wrap target as row vector to match the (1, n) shape):</span></span>
-<span id="cb8-4"><a href="#cb8-4" tabindex="-1"></a><span class="fu">sum_entries</span>(X, <span class="at">axis =</span> <span class="dv">2</span>) <span class="sc">==</span> <span class="fu">t</span>(target_vec)</span></code></pre></div>
+<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a><span class="do">## Old (worked in CVXR 1.x because axis reductions were 1D):</span></span>
+<span id="cb11-2"><a href="#cb11-2" tabindex="-1"></a><span class="fu">sum_entries</span>(X, <span class="at">axis =</span> <span class="dv">2</span>) <span class="sc">==</span> target_vec</span>
+<span id="cb11-3"><a href="#cb11-3" tabindex="-1"></a><span class="do">## New (wrap target as row vector to match the (1, n) shape):</span></span>
+<span id="cb11-4"><a href="#cb11-4" tabindex="-1"></a><span class="fu">sum_entries</span>(X, <span class="at">axis =</span> <span class="dv">2</span>) <span class="sc">==</span> <span class="fu">t</span>(target_vec)</span></code></pre></div>
 <p>Similarly, if you extract a scalar from a CVXR result and need a
 plain numeric value, use <code>as.numeric()</code> to drop the matrix
 dimensions.</p></li>
@@ -907,14 +1116,14 @@ dimensions.</p></li>
 <p>If you encounter issues involving the <code>Rmosek</code> package
 while submitting your package to CRAN, include the following code in
 <code>&lt;your_pkg&gt;/R/zzz.R</code> to resolve the issue.</p>
-<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a><span class="do">## Content of &lt;your_pkg&gt;/R/zzz.R</span></span>
-<span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a></span>
-<span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a>.onLoad <span class="ot">&lt;-</span> <span class="cf">function</span>(libname, pkgname) {</span>
-<span id="cb9-4"><a href="#cb9-4" tabindex="-1"></a>  CVXR<span class="sc">::</span><span class="fu">exclude_solvers</span>(<span class="st">&quot;MOSEK&quot;</span>)</span>
-<span id="cb9-5"><a href="#cb9-5" tabindex="-1"></a>}</span>
-<span id="cb9-6"><a href="#cb9-6" tabindex="-1"></a>.onUnload <span class="ot">&lt;-</span> <span class="cf">function</span>(libname, pkgname) {</span>
-<span id="cb9-7"><a href="#cb9-7" tabindex="-1"></a>  CVXR<span class="sc">::</span><span class="fu">include_solvers</span>(<span class="st">&quot;MOSEK&quot;</span>)</span>
-<span id="cb9-8"><a href="#cb9-8" tabindex="-1"></a>}</span></code></pre></div>
+<div class="sourceCode" id="cb12"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" tabindex="-1"></a><span class="do">## Content of &lt;your_pkg&gt;/R/zzz.R</span></span>
+<span id="cb12-2"><a href="#cb12-2" tabindex="-1"></a></span>
+<span id="cb12-3"><a href="#cb12-3" tabindex="-1"></a>.onLoad <span class="ot">&lt;-</span> <span class="cf">function</span>(libname, pkgname) {</span>
+<span id="cb12-4"><a href="#cb12-4" tabindex="-1"></a>  CVXR<span class="sc">::</span><span class="fu">exclude_solvers</span>(<span class="st">&quot;MOSEK&quot;</span>)</span>
+<span id="cb12-5"><a href="#cb12-5" tabindex="-1"></a>}</span>
+<span id="cb12-6"><a href="#cb12-6" tabindex="-1"></a>.onUnload <span class="ot">&lt;-</span> <span class="cf">function</span>(libname, pkgname) {</span>
+<span id="cb12-7"><a href="#cb12-7" tabindex="-1"></a>  CVXR<span class="sc">::</span><span class="fu">include_solvers</span>(<span class="st">&quot;MOSEK&quot;</span>)</span>
+<span id="cb12-8"><a href="#cb12-8" tabindex="-1"></a>}</span></code></pre></div>
 </div>
 <div id="further-reading" class="section level2">
 <h2>Further Reading</h2>
