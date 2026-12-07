@@ -4,6 +4,9 @@ knitr::opts_chunk$set(
   comment = "#>"
 )
 
+## ----backend, eval = FALSE----------------------------------------------------
+# psolve(prob, canon_backend = "COO")
+
 ## ----norms, eval = FALSE------------------------------------------------------
 # X <- matrix(c(1, -2, 3, 4), 2, 2)
 # value(cvxr_norm(Constant(X), 1))   # 7, as norm(X, "1")
